@@ -28,14 +28,12 @@ const bleManager = new BleManager();
 // Setup Sound
 Sound.setCategory('Playback');
 
-type Language = 'en' | 'tr';
-
 const TRANSLATIONS = {
   en: {
     permissionErrorTitle: 'Permission Error',
     permissionErrorMessage: 'Location permission was not granted.',
     locationEstimateTitle: 'Location Estimate',
-    locationEstimateMessage: 'GPS signal is weak. Showing default center point.',
+    locationEstimateMessage: 'GPS signal is weak. Showing Mumbai disaster control center.',
     torchErrorTitle: 'Error',
     torchErrorMessage: 'Flashlight error: ',
     sirenLoadError: 'Siren sound could not be loaded (file may be missing).',
@@ -93,81 +91,33 @@ const TRANSLATIONS = {
     save: 'SAVE',
     nearestTag: ' (NEAREST)',
     distanceLabel: 'Distance',
-    safeArea: 'Safe Area',
-  },
-  tr: {
-    permissionErrorTitle: 'İzin Hatası',
-    permissionErrorMessage: 'Konum izni verilmedi.',
-    locationEstimateTitle: 'Konum Tahmini',
-    locationEstimateMessage: 'GPS sinyali zayıf. Varsayılan merkez nokta gösteriliyor.',
-    torchErrorTitle: 'Hata',
-    torchErrorMessage: 'Fener hatası: ',
-    sirenLoadError: 'Siren sesi yüklenemedi (Dosya eksik olabilir).',
-    sirenPlayError: 'Siren çalınırken bir hata oluştu.',
-    sirenModuleError: 'Siren modülü hatası.',
-    scanDoneTitle: 'Tarama Bitti',
-    scanDoneMessage: 'Çevrede {count} sinyal algılandı.',
-    waitingLocationTitle: 'Konum Bekleniyor',
-    waitingLocationMessage: 'Lütfen mavi noktanın gelmesini bekleyin.',
-    smsAppError: 'SMS uygulaması bulunamadı.',
-    smsMessage: 'ACİL DURUM! GÜVENDEYİM. Konumum: ',
-    saveSuccessTitle: 'Başarılı',
-    saveSuccessMessage: 'Kimlik bilgileriniz kaydedildi.',
-    saveErrorTitle: 'Hata',
-    saveErrorMessage: 'Kaydedilirken bir sorun oluştu.',
-    appTitle: '[Yankı] - Afet Asistanı',
-    nearest: 'En Yakın',
-    waitingLocation: 'Konum Bekleniyor...',
-    torchOn: 'AÇIK',
-    torchOff: 'FENER',
-    sirenOn: 'ÇALIYOR',
-    sirenOff: 'SİREN',
-    scanning: 'TARANIYOR...',
-    radar: 'RADAR',
-    sendSms: 'SMS GÖNDER',
-    sosButtonIdle: 'SOS AĞI',
-    sosButtonPreparing: 'SOS HAZIRLANIYOR',
-    sosButtonBroadcasting: 'SOS GÖNDERİLDİ',
-    sosButtonFailed: 'SOS BAŞARISIZ',
-    bluetoothEnablePrompt: 'SOS yayını için lütfen Bluetooth açın.',
-    sosUnavailableTitle: 'Ağ Kullanılamıyor',
-    sosUnavailableMessage: 'Bluetooth mesh kullanılamadı. SMS yedeği açılıyor.',
-    receivedSosTitle: 'SOS ALINDI',
-    receivedSosMessage: 'Yakındaki ağdan yardım sinyali iletildi.',
-    timestampLabel: 'Zaman',
-    identity: 'KİMLİK',
-    identityCardTitle: 'DEPREM KİMLİK KARTI',
-    close: 'KAPAT',
-    savedCardTitle: 'AFET BİLGİ KARTI',
-    fullName: 'İSİM SOYİSİM',
-    notProvided: 'Belirtilmemiş',
-    bloodType: 'KAN GRUBU',
-    emergencyNo: 'ACİL DURUM NO',
-    notesIllnesses: 'NOTLAR / HASTALIKLAR',
-    none: 'Yok',
-    editInfo: 'Bilgileri Düzenle',
-    enterInfo: 'Bilgilerinizi Girin',
-    nameSurname: 'Ad Soyad',
-    namePlaceholder: 'Örn: Ahmet Yılmaz',
-    bloodTypeInput: 'Kan Grubu',
-    bloodPlaceholder: 'Örn: 0 Rh+',
-    emergencyPhoneInput: 'Acil Durum Numarası (Yakını)',
-    medicalNotes: 'Tıbbi Notlar / Alerjiler',
-    medicalPlaceholder: 'Diyabet, İlaç Alerjisi vb.',
-    save: 'KAYDET',
-    nearestTag: ' (EN YAKIN)',
-    distanceLabel: 'Mesafe',
-    safeArea: 'Güvenli Alan',
+    safeArea: 'Emergency Point',
+    shortestPathHint: 'Shortest path to nearest point is shown in gold.',
   },
 } as const;
 
-// Assembly Points
+// Mumbai emergency points: open grounds, fire stations, shelters, and DMU.
 const ASSEMBLY_POINTS = [
-  { id: 1, title: "Maçka Parkı", lat: 41.0416, long: 28.9950 },
-  { id: 2, title: "Gülhane Parkı", lat: 41.0128, long: 28.9809 },
-  { id: 3, title: "Moda Sahili", lat: 40.9837, long: 29.0287 },
-  { id: 4, title: "Yıldız Parkı", lat: 41.0490, long: 29.0120 },
-  { id: 5, title: "Özgürlük Parkı", lat: 40.9780, long: 29.0580 },
+  { id: 1, title: 'Shivaji Park (Dadar)', lat: 19.0268, long: 72.8380 },
+  { id: 2, title: 'Azad Maidan (Fort)', lat: 18.9392, long: 72.8317 },
+  { id: 3, title: 'Cross Maidan (Churchgate)', lat: 18.9348, long: 72.8291 },
+  { id: 4, title: 'Oval Maidan (Churchgate)', lat: 18.9298, long: 72.8286 },
+  { id: 5, title: 'Colaba Fire Station', lat: 18.9161, long: 72.8242 },
+  { id: 6, title: 'Fort Fire Station', lat: 18.9372, long: 72.8344 },
+  { id: 7, title: 'Byculla Fire Station', lat: 18.9740, long: 72.8327 },
+  { id: 8, title: 'Worli Fire Station', lat: 19.0061, long: 72.8188 },
+  { id: 9, title: 'Dadar Fire Station (E)', lat: 19.0197, long: 72.8436 },
+  { id: 10, title: 'Bandra Fire Station (W)', lat: 19.0531, long: 72.8262 },
+  { id: 11, title: 'Andheri Fire Station (W)', lat: 19.1197, long: 72.8464 },
+  { id: 12, title: 'Malad Fire Station (W)', lat: 19.1956, long: 72.8246 },
+  { id: 13, title: 'Borivali Fire Station (W)', lat: 19.2311, long: 72.8530 },
+  { id: 14, title: 'Vikhroli Fire Station (E)', lat: 19.1118, long: 72.9295 },
+  { id: 15, title: 'Wankhede Shelter (Churchgate)', lat: 18.9389, long: 72.8258 },
+  { id: 16, title: 'Bandra Station Road Shelter', lat: 19.0545, long: 72.8407 },
+  { id: 17, title: 'Trade Star Shelter (Andheri E)', lat: 19.1126, long: 72.8687 },
+  { id: 18, title: 'Kondivita Welfare Shelter', lat: 19.1154, long: 72.8752 },
+  { id: 19, title: 'Magathane Village Shelter', lat: 19.2274, long: 72.8647 },
+  { id: 20, title: 'MCGM Disaster Management Unit HQ', lat: 18.9400, long: 72.8354 },
 ];
 
 const getDistanceFromLatLonInKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
@@ -185,7 +135,6 @@ const getDistanceFromLatLonInKm = (lat1: number, lon1: number, lat2: number, lon
 const deg2rad = (deg: number) => deg * (Math.PI / 180);
 
 function App(): React.JSX.Element {
-  const [language, setLanguage] = useState<Language>('en');
   const [isScanning, setIsScanning] = useState(false);
   const [foundDevices, setFoundDevices] = useState<number>(0);
   const [userLocation, setUserLocation] = useState<{ latitude: number, longitude: number } | null>(null);
@@ -209,15 +158,15 @@ function App(): React.JSX.Element {
   const [isSaved, setIsSaved] = useState(false);
 
   const [region, setRegion] = useState({
-    latitude: 41.0082,
-    longitude: 28.9784,
+    latitude: 19.0760,
+    longitude: 72.8777,
     latitudeDelta: 0.0922,
     longitudeDelta: 0.0421,
   });
 
   const watchId = useRef<number | null>(null);
   const locationFound = useRef(false);
-  const t = TRANSLATIONS[language];
+  const t = TRANSLATIONS.en;
 
   useEffect(() => {
     const initializeApp = async () => {
@@ -256,7 +205,6 @@ function App(): React.JSX.Element {
     };
     initializeApp();
     loadProfile();
-    loadLanguage();
 
     // Preload sound
     const s = new Sound('siren.mp3', Sound.MAIN_BUNDLE, (error) => {
@@ -293,27 +241,6 @@ function App(): React.JSX.Element {
     );
     return () => unsubscribeMesh();
   }, [t.receivedSosMessage, t.receivedSosTitle, t.timestampLabel]);
-
-  const loadLanguage = async () => {
-    try {
-      const savedLanguage = await AsyncStorage.getItem('language');
-      if (savedLanguage === 'en' || savedLanguage === 'tr') {
-        setLanguage(savedLanguage);
-      }
-    } catch (e) {
-      console.log('Failed to load language', e);
-    }
-  };
-
-  const toggleLanguage = async () => {
-    const nextLanguage: Language = language === 'en' ? 'tr' : 'en';
-    setLanguage(nextLanguage);
-    try {
-      await AsyncStorage.setItem('language', nextLanguage);
-    } catch (e) {
-      console.log('Failed to save language', e);
-    }
-  };
 
   const updateLocationState = (lat: number, long: number) => {
     locationFound.current = true;
@@ -357,8 +284,8 @@ function App(): React.JSX.Element {
     setTimeout(() => {
       if (!locationFound.current) {
         console.log("Location Timeout: Falling back to Map Center");
-        // Default to initial region (Istanbul) so "Waiting" text Disappears
-        updateLocationState(41.0082, 28.9784);
+        // Default to Mumbai center so waiting text disappears gracefully.
+        updateLocationState(19.0760, 72.8777);
         Alert.alert(t.locationEstimateTitle, t.locationEstimateMessage);
       }
     }, 5000);
@@ -575,9 +502,6 @@ function App(): React.JSX.Element {
           </View>
           <Text style={styles.headerTitle}>{t.appTitle}</Text>
         </View>
-        <TouchableOpacity style={styles.languageButton} onPress={toggleLanguage}>
-          <Text style={styles.languageButtonText}>{language.toUpperCase()}</Text>
-        </TouchableOpacity>
       </View>
 
       {/* MAP SECTION */}
@@ -618,7 +542,7 @@ function App(): React.JSX.Element {
         <View style={styles.infoOverlay}>
           <Text style={styles.infoText}>
             {nearestPoint
-              ? `📍 ${t.nearest}: ${nearestPoint.title} \n (${nearestPoint.distance} km)\n📶 SOS: ${receivedSosCount}${lastReceivedSos ? ` | ${lastReceivedSos.hops} hops` : ''}`
+              ? `📍 ${t.nearest}: ${nearestPoint.title} \n (${nearestPoint.distance} km)\n${t.shortestPathHint}\n📶 SOS: ${receivedSosCount}${lastReceivedSos ? ` | ${lastReceivedSos.hops} hops` : ''}`
               : t.waitingLocation}
           </Text>
         </View>
