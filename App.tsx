@@ -20,11 +20,146 @@ import { BleManager } from 'react-native-ble-plx';
 import Geolocation from '@react-native-community/geolocation';
 import Sound from 'react-native-sound';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { meshService } from './src/mesh/service';
+import { MeshStatusEvent, SosPacket } from './src/mesh/types';
 
 const bleManager = new BleManager();
 
 // Setup Sound
 Sound.setCategory('Playback');
+
+type Language = 'en' | 'tr';
+
+const TRANSLATIONS = {
+  en: {
+    permissionErrorTitle: 'Permission Error',
+    permissionErrorMessage: 'Location permission was not granted.',
+    locationEstimateTitle: 'Location Estimate',
+    locationEstimateMessage: 'GPS signal is weak. Showing default center point.',
+    torchErrorTitle: 'Error',
+    torchErrorMessage: 'Flashlight error: ',
+    sirenLoadError: 'Siren sound could not be loaded (file may be missing).',
+    sirenPlayError: 'An error occurred while playing the siren.',
+    sirenModuleError: 'Siren module error.',
+    scanDoneTitle: 'Scan Complete',
+    scanDoneMessage: 'Detected {count} signals nearby.',
+    waitingLocationTitle: 'Waiting for Location',
+    waitingLocationMessage: 'Please wait until the blue location dot appears.',
+    smsAppError: 'SMS app not found.',
+    smsMessage: 'EMERGENCY! I AM SAFE. My location: ',
+    saveSuccessTitle: 'Saved',
+    saveSuccessMessage: 'Your identity details have been saved.',
+    saveErrorTitle: 'Error',
+    saveErrorMessage: 'Something went wrong while saving.',
+    appTitle: '[Yanki] - Disaster Assistant',
+    nearest: 'Nearest',
+    waitingLocation: 'Waiting for location...',
+    torchOn: 'ON',
+    torchOff: 'FLASHLIGHT',
+    sirenOn: 'PLAYING',
+    sirenOff: 'SIREN',
+    scanning: 'SCANNING...',
+    radar: 'RADAR',
+    sendSms: 'SEND SMS',
+    sosButtonIdle: 'SOS MESH',
+    sosButtonPreparing: 'SOS PREPARING',
+    sosButtonBroadcasting: 'SOS SENT',
+    sosButtonFailed: 'SOS FAILED',
+    bluetoothEnablePrompt: 'Please enable Bluetooth to broadcast SOS.',
+    sosUnavailableTitle: 'Mesh Unavailable',
+    sosUnavailableMessage: 'Bluetooth mesh is unavailable. Opening SMS fallback.',
+    receivedSosTitle: 'SOS RECEIVED',
+    receivedSosMessage: 'Distress signal relayed from nearby network.',
+    timestampLabel: 'Timestamp',
+    identity: 'IDENTITY',
+    identityCardTitle: 'DISASTER ID CARD',
+    close: 'CLOSE',
+    savedCardTitle: 'EMERGENCY INFO CARD',
+    fullName: 'FULL NAME',
+    notProvided: 'Not provided',
+    bloodType: 'BLOOD TYPE',
+    emergencyNo: 'EMERGENCY NO',
+    notesIllnesses: 'NOTES / ILLNESSES',
+    none: 'None',
+    editInfo: 'Edit Information',
+    enterInfo: 'Enter Your Information',
+    nameSurname: 'Full Name',
+    namePlaceholder: 'Ex: John Doe',
+    bloodTypeInput: 'Blood Type',
+    bloodPlaceholder: 'Ex: O Rh+',
+    emergencyPhoneInput: 'Emergency Phone Number (Relative)',
+    medicalNotes: 'Medical Notes / Allergies',
+    medicalPlaceholder: 'Diabetes, Drug allergy, etc.',
+    save: 'SAVE',
+    nearestTag: ' (NEAREST)',
+    distanceLabel: 'Distance',
+    safeArea: 'Safe Area',
+  },
+  tr: {
+    permissionErrorTitle: 'İzin Hatası',
+    permissionErrorMessage: 'Konum izni verilmedi.',
+    locationEstimateTitle: 'Konum Tahmini',
+    locationEstimateMessage: 'GPS sinyali zayıf. Varsayılan merkez nokta gösteriliyor.',
+    torchErrorTitle: 'Hata',
+    torchErrorMessage: 'Fener hatası: ',
+    sirenLoadError: 'Siren sesi yüklenemedi (Dosya eksik olabilir).',
+    sirenPlayError: 'Siren çalınırken bir hata oluştu.',
+    sirenModuleError: 'Siren modülü hatası.',
+    scanDoneTitle: 'Tarama Bitti',
+    scanDoneMessage: 'Çevrede {count} sinyal algılandı.',
+    waitingLocationTitle: 'Konum Bekleniyor',
+    waitingLocationMessage: 'Lütfen mavi noktanın gelmesini bekleyin.',
+    smsAppError: 'SMS uygulaması bulunamadı.',
+    smsMessage: 'ACİL DURUM! GÜVENDEYİM. Konumum: ',
+    saveSuccessTitle: 'Başarılı',
+    saveSuccessMessage: 'Kimlik bilgileriniz kaydedildi.',
+    saveErrorTitle: 'Hata',
+    saveErrorMessage: 'Kaydedilirken bir sorun oluştu.',
+    appTitle: '[Yankı] - Afet Asistanı',
+    nearest: 'En Yakın',
+    waitingLocation: 'Konum Bekleniyor...',
+    torchOn: 'AÇIK',
+    torchOff: 'FENER',
+    sirenOn: 'ÇALIYOR',
+    sirenOff: 'SİREN',
+    scanning: 'TARANIYOR...',
+    radar: 'RADAR',
+    sendSms: 'SMS GÖNDER',
+    sosButtonIdle: 'SOS AĞI',
+    sosButtonPreparing: 'SOS HAZIRLANIYOR',
+    sosButtonBroadcasting: 'SOS GÖNDERİLDİ',
+    sosButtonFailed: 'SOS BAŞARISIZ',
+    bluetoothEnablePrompt: 'SOS yayını için lütfen Bluetooth açın.',
+    sosUnavailableTitle: 'Ağ Kullanılamıyor',
+    sosUnavailableMessage: 'Bluetooth mesh kullanılamadı. SMS yedeği açılıyor.',
+    receivedSosTitle: 'SOS ALINDI',
+    receivedSosMessage: 'Yakındaki ağdan yardım sinyali iletildi.',
+    timestampLabel: 'Zaman',
+    identity: 'KİMLİK',
+    identityCardTitle: 'DEPREM KİMLİK KARTI',
+    close: 'KAPAT',
+    savedCardTitle: 'AFET BİLGİ KARTI',
+    fullName: 'İSİM SOYİSİM',
+    notProvided: 'Belirtilmemiş',
+    bloodType: 'KAN GRUBU',
+    emergencyNo: 'ACİL DURUM NO',
+    notesIllnesses: 'NOTLAR / HASTALIKLAR',
+    none: 'Yok',
+    editInfo: 'Bilgileri Düzenle',
+    enterInfo: 'Bilgilerinizi Girin',
+    nameSurname: 'Ad Soyad',
+    namePlaceholder: 'Örn: Ahmet Yılmaz',
+    bloodTypeInput: 'Kan Grubu',
+    bloodPlaceholder: 'Örn: 0 Rh+',
+    emergencyPhoneInput: 'Acil Durum Numarası (Yakını)',
+    medicalNotes: 'Tıbbi Notlar / Alerjiler',
+    medicalPlaceholder: 'Diyabet, İlaç Alerjisi vb.',
+    save: 'KAYDET',
+    nearestTag: ' (EN YAKIN)',
+    distanceLabel: 'Mesafe',
+    safeArea: 'Güvenli Alan',
+  },
+} as const;
 
 // Assembly Points
 const ASSEMBLY_POINTS = [
@@ -50,6 +185,7 @@ const getDistanceFromLatLonInKm = (lat1: number, lon1: number, lat2: number, lon
 const deg2rad = (deg: number) => deg * (Math.PI / 180);
 
 function App(): React.JSX.Element {
+  const [language, setLanguage] = useState<Language>('en');
   const [isScanning, setIsScanning] = useState(false);
   const [foundDevices, setFoundDevices] = useState<number>(0);
   const [userLocation, setUserLocation] = useState<{ latitude: number, longitude: number } | null>(null);
@@ -59,6 +195,10 @@ function App(): React.JSX.Element {
   const [isTorchOn, setIsTorchOn] = useState(false);
   const [isSirenOn, setIsSirenOn] = useState(false);
   const [sirenSound, setSirenSound] = useState<Sound | null>(null);
+  const [isSosPreparing, setIsSosPreparing] = useState(false);
+  const [meshStatus, setMeshStatus] = useState('idle');
+  const [receivedSosCount, setReceivedSosCount] = useState(0);
+  const [lastReceivedSos, setLastReceivedSos] = useState<SosPacket | null>(null);
 
   // Identity State
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -77,10 +217,46 @@ function App(): React.JSX.Element {
 
   const watchId = useRef<number | null>(null);
   const locationFound = useRef(false);
+  const t = TRANSLATIONS[language];
 
   useEffect(() => {
-    checkPermissionsAndLocate();
+    const initializeApp = async () => {
+      if (Platform.OS === 'android') {
+        try {
+          const granted = await PermissionsAndroid.requestMultiple([
+            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+            PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
+            PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
+            PermissionsAndroid.PERMISSIONS.BLUETOOTH_ADVERTISE,
+            PermissionsAndroid.PERMISSIONS.CAMERA,
+          ]);
+          const hasBluetoothPermissions =
+            granted['android.permission.BLUETOOTH_SCAN'] === 'granted' &&
+            granted['android.permission.BLUETOOTH_CONNECT'] === 'granted' &&
+            granted['android.permission.BLUETOOTH_ADVERTISE'] === 'granted';
+
+          if (granted['android.permission.ACCESS_FINE_LOCATION'] === 'granted') {
+            startLocationTracking();
+          } else {
+            Alert.alert(t.permissionErrorTitle, t.permissionErrorMessage);
+          }
+
+          // Keep mesh listening active so receiver devices can get SOS without pressing SOS first.
+          if (hasBluetoothPermissions) {
+            meshService.start().catch((error) => {
+              console.warn('Failed to start mesh listener', error);
+            });
+          }
+        } catch (err) {
+          console.warn(err);
+        }
+      } else {
+        startLocationTracking();
+      }
+    };
+    initializeApp();
     loadProfile();
+    loadLanguage();
 
     // Preload sound
     const s = new Sound('siren.mp3', Sound.MAIN_BUNDLE, (error) => {
@@ -93,34 +269,49 @@ function App(): React.JSX.Element {
     setSirenSound(s);
 
     return () => {
+      meshService.stop().catch((error) => console.warn('Failed to stop mesh service', error));
       s.release();
       if (watchId.current !== null) {
         Geolocation.clearWatch(watchId.current);
       }
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const checkPermissionsAndLocate = async () => {
-    if (Platform.OS === 'android') {
-      try {
-        const granted = await PermissionsAndroid.requestMultiple([
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-          PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
-          PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
-          PermissionsAndroid.PERMISSIONS.BLUETOOTH_ADVERTISE,
-          PermissionsAndroid.PERMISSIONS.CAMERA,
-        ]);
+  useEffect(() => {
+    const unsubscribeMesh = meshService.subscribe(
+      (packet) => {
+        setReceivedSosCount(prev => prev + 1);
+        setLastReceivedSos(packet);
+        Alert.alert(
+          t.receivedSosTitle,
+          `${t.receivedSosMessage}\n${t.timestampLabel}: ${new Date(packet.timestampSeconds * 1000).toLocaleString()}`,
+        );
+      },
+      (event: MeshStatusEvent) => {
+        setMeshStatus(event.state ?? 'idle');
+      },
+    );
+    return () => unsubscribeMesh();
+  }, [t.receivedSosMessage, t.receivedSosTitle, t.timestampLabel]);
 
-        if (granted['android.permission.ACCESS_FINE_LOCATION'] === 'granted') {
-          startLocationTracking();
-        } else {
-          Alert.alert("İzin Hatası", "Konum izni verilmedi.");
-        }
-      } catch (err) {
-        console.warn(err);
+  const loadLanguage = async () => {
+    try {
+      const savedLanguage = await AsyncStorage.getItem('language');
+      if (savedLanguage === 'en' || savedLanguage === 'tr') {
+        setLanguage(savedLanguage);
       }
-    } else {
-      startLocationTracking();
+    } catch (e) {
+      console.log('Failed to load language', e);
+    }
+  };
+
+  const toggleLanguage = async () => {
+    const nextLanguage: Language = language === 'en' ? 'tr' : 'en';
+    setLanguage(nextLanguage);
+    try {
+      await AsyncStorage.setItem('language', nextLanguage);
+    } catch (e) {
+      console.log('Failed to save language', e);
     }
   };
 
@@ -168,7 +359,7 @@ function App(): React.JSX.Element {
         console.log("Location Timeout: Falling back to Map Center");
         // Default to initial region (Istanbul) so "Waiting" text Disappears
         updateLocationState(41.0082, 28.9784);
-        Alert.alert("Konum Tahmini", "GPS sinyali zayıf. Varsayılan merkez nokta gösteriliyor.");
+        Alert.alert(t.locationEstimateTitle, t.locationEstimateMessage);
       }
     }, 5000);
 
@@ -227,14 +418,14 @@ function App(): React.JSX.Element {
         setIsTorchOn(false);
       }
     } catch (e: any) {
-      Alert.alert("Hata", "Fener hatası: " + e.message);
+      Alert.alert(t.torchErrorTitle, t.torchErrorMessage + e.message);
       setIsTorchOn(false);
     }
   };
 
   const toggleSiren = () => {
     if (!sirenSound) {
-      Alert.alert("Hata", "Siren sesi yüklenemedi (Dosya eksik olabilir).");
+      Alert.alert(t.saveErrorTitle, t.sirenLoadError);
       return;
     }
     try {
@@ -244,14 +435,14 @@ function App(): React.JSX.Element {
       } else {
         sirenSound.play((success) => {
           if (!success) {
-            Alert.alert("Hata", "Siren çalınırken bir hata oluştu.");
+            Alert.alert(t.saveErrorTitle, t.sirenPlayError);
             setIsSirenOn(false);
           }
         });
         setIsSirenOn(true);
       }
     } catch (err) {
-      Alert.alert("Hata", "Siren modülü hatası.");
+      Alert.alert(t.saveErrorTitle, t.sirenModuleError);
       console.warn(err);
       setIsSirenOn(false);
     }
@@ -271,28 +462,72 @@ function App(): React.JSX.Element {
     setTimeout(() => {
       bleManager.stopDeviceScan();
       setIsScanning(false);
-      Alert.alert("Tarama Bitti", `Çevrede ${foundDevices} sinyal algılandı.`);
+      Alert.alert(t.scanDoneTitle, t.scanDoneMessage.replace('{count}', String(foundDevices)));
     }, 15000);
   };
 
-  const sendSafeSMS = () => {
+  const sendSmsFallback = () => {
     if (!userLocation) {
-      Alert.alert("Konum Bekleniyor", "Lütfen mavi noktanın gelmesini bekleyin.");
+      Alert.alert(t.waitingLocationTitle, t.waitingLocationMessage);
       return;
     }
     const mapLink = `https://maps.google.com/?q=${userLocation.latitude},${userLocation.longitude}`;
-    const message = `ACİL DURUM! GÜVENDEYİM. Konumum: ${mapLink}`;
+    const timestamp = new Date().toISOString();
+    const message = `${t.smsMessage}${mapLink}\n${t.timestampLabel}: ${timestamp}`;
 
     // NATIVE LINKING (Robust)
     const url = `sms:?body=${encodeURIComponent(message)}`;
 
     Linking.canOpenURL(url).then(supported => {
       if (!supported) {
-        Alert.alert("Hata", "SMS uygulaması bulunamadı.");
+        Alert.alert(t.saveErrorTitle, t.smsAppError);
       } else {
         return Linking.openURL(url);
       }
     }).catch(err => console.error('An error occurred', err));
+  };
+
+  const triggerSos = async () => {
+    console.log('[SOS] triggerSos pressed');
+    if (!userLocation) {
+      console.log('[SOS] blocked: no userLocation');
+      Alert.alert(t.waitingLocationTitle, t.waitingLocationMessage);
+      return;
+    }
+
+    setIsSosPreparing(true);
+    setMeshStatus('preparing');
+    try {
+      console.log('[SOS] checking bluetooth readiness');
+      let isBluetoothReady = await meshService.ensureBluetoothReady();
+      if (!isBluetoothReady) {
+        // Some phones toggle Bluetooth but report the new state with delay.
+        const stateAfterPrompt = await meshService.getBluetoothState();
+        console.log('[SOS] bluetooth state after prompt', stateAfterPrompt);
+        isBluetoothReady = stateAfterPrompt === 'on';
+      }
+      if (!isBluetoothReady) {
+        console.log('[SOS] bluetooth still not ready');
+        Alert.alert(t.sosUnavailableTitle, t.bluetoothEnablePrompt);
+        sendSmsFallback();
+        setMeshStatus('failed');
+        return;
+      }
+
+      console.log('[SOS] starting mesh + sending packet');
+      await meshService.start();
+      await meshService.sendSos(userLocation.latitude, userLocation.longitude, 4);
+      console.log('[SOS] send success');
+      setMeshStatus('broadcasting');
+    } catch (error) {
+      console.warn('[SOS] Failed to broadcast via mesh', error);
+      Alert.alert(t.sosUnavailableTitle, t.sosUnavailableMessage);
+      sendSmsFallback();
+      setMeshStatus('failed');
+    } finally {
+      console.log('[SOS] triggerSos finished');
+      setIsSosPreparing(false);
+    }
   };
 
   // --- IDENTITY LOGIC ---
@@ -322,9 +557,9 @@ function App(): React.JSX.Element {
       await AsyncStorage.setItem('emergencyPhone', emergencyPhone);
       await AsyncStorage.setItem('notes', notes);
       setIsSaved(true);
-      Alert.alert("Başarılı", "Kimlik bilgileriniz kaydedildi.");
-    } catch (e) {
-      Alert.alert("Hata", "Kaydedilirken bir sorun oluştu.");
+      Alert.alert(t.saveSuccessTitle, t.saveSuccessMessage);
+    } catch {
+      Alert.alert(t.saveErrorTitle, t.saveErrorMessage);
     }
   };
 
@@ -333,7 +568,16 @@ function App(): React.JSX.Element {
 
       {/* HEADER */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>[Yankı] - Afet Asistanı</Text>
+        <View style={styles.brandRow}>
+          <View style={styles.logoBadge}>
+            <Text style={styles.logoPin}>📍</Text>
+            <Text style={styles.logoText}>Y</Text>
+          </View>
+          <Text style={styles.headerTitle}>{t.appTitle}</Text>
+        </View>
+        <TouchableOpacity style={styles.languageButton} onPress={toggleLanguage}>
+          <Text style={styles.languageButtonText}>{language.toUpperCase()}</Text>
+        </TouchableOpacity>
       </View>
 
       {/* MAP SECTION */}
@@ -351,8 +595,8 @@ function App(): React.JSX.Element {
               <Marker
                 key={p.id}
                 coordinate={{ latitude: p.lat, longitude: p.long }}
-                title={p.title + (isNearest ? " (EN YAKIN)" : "")}
-                description={isNearest ? `Mesafe: ${nearestPoint.distance} km` : "Güvenli Alan"}
+                title={p.title + (isNearest ? t.nearestTag : '')}
+                description={isNearest ? `${t.distanceLabel}: ${nearestPoint.distance} km` : t.safeArea}
                 pinColor={isNearest ? "orange" : "red"}
               />
             );
@@ -374,8 +618,8 @@ function App(): React.JSX.Element {
         <View style={styles.infoOverlay}>
           <Text style={styles.infoText}>
             {nearestPoint
-              ? `📍 En Yakın: ${nearestPoint.title} \n (${nearestPoint.distance} km)`
-              : "Konum Bekleniyor..."}
+              ? `📍 ${t.nearest}: ${nearestPoint.title} \n (${nearestPoint.distance} km)\n📶 SOS: ${receivedSosCount}${lastReceivedSos ? ` | ${lastReceivedSos.hops} hops` : ''}`
+              : t.waitingLocation}
           </Text>
         </View>
       </View>
@@ -388,7 +632,7 @@ function App(): React.JSX.Element {
           onPress={toggleTorch}
         >
           <Text style={styles.btnEmoji}>🔦</Text>
-          <Text style={styles.btnLabel}>{isTorchOn ? "AÇIK" : "FENER"}</Text>
+          <Text style={styles.btnLabel}>{isTorchOn ? t.torchOn : t.torchOff}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -396,7 +640,7 @@ function App(): React.JSX.Element {
           onPress={toggleSiren}
         >
           <Text style={styles.btnEmoji}>📢</Text>
-          <Text style={styles.btnLabel}>{isSirenOn ? "ÇALIYOR" : "SİREN"}</Text>
+          <Text style={styles.btnLabel}>{isSirenOn ? t.sirenOn : t.sirenOff}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -407,15 +651,23 @@ function App(): React.JSX.Element {
             ? <ActivityIndicator color="white" />
             : <Text style={styles.btnEmoji}>📡</Text>
           }
-          <Text style={styles.btnLabel}>{isScanning ? `TARANIYOR...` : "RADAR"}</Text>
+          <Text style={styles.btnLabel}>{isScanning ? t.scanning : t.radar}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.gridButton, styles.smsBtn]}
-          onPress={sendSafeSMS}
+          onPress={triggerSos}
         >
           <Text style={styles.btnEmoji}>💬</Text>
-          <Text style={styles.btnLabel}>SMS GÖNDER</Text>
+          <Text style={styles.btnLabel}>
+            {isSosPreparing
+              ? t.sosButtonPreparing
+              : meshStatus === 'broadcasting'
+                ? t.sosButtonBroadcasting
+                : meshStatus === 'failed'
+                  ? t.sosButtonFailed
+                  : t.sosButtonIdle}
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -423,7 +675,7 @@ function App(): React.JSX.Element {
           onPress={() => setIsProfileOpen(true)}
         >
           <Text style={styles.btnEmoji}>🪪</Text>
-          <Text style={styles.btnLabel}>KİMLİK</Text>
+          <Text style={styles.btnLabel}>{t.identity}</Text>
         </TouchableOpacity>
 
       </View>
@@ -436,9 +688,9 @@ function App(): React.JSX.Element {
       >
         <SafeAreaView style={styles.modalContainer}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>DEPREM KİMLİK KARTI</Text>
+            <Text style={styles.modalTitle}>{t.identityCardTitle}</Text>
             <TouchableOpacity onPress={() => setIsProfileOpen(false)}>
-              <Text style={styles.closeText}>KAPAT</Text>
+              <Text style={styles.closeText}>{t.close}</Text>
             </TouchableOpacity>
           </View>
 
@@ -447,46 +699,46 @@ function App(): React.JSX.Element {
             {/* READ ONLY CARD (IF SAVED) */}
             {isSaved && (
               <View style={styles.idCard}>
-                <Text style={styles.idCardTitle}>AFET BİLGİ KARTI</Text>
+                <Text style={styles.idCardTitle}>{t.savedCardTitle}</Text>
                 <View style={styles.idRow}>
                   <View>
-                    <Text style={styles.idLabel}>İSİM SOYİSİM</Text>
-                    <Text style={styles.idValue}>{name || "Belirtilmemiş"}</Text>
+                    <Text style={styles.idLabel}>{t.fullName}</Text>
+                    <Text style={styles.idValue}>{name || t.notProvided}</Text>
                   </View>
                   <View>
-                    <Text style={styles.idLabel}>KAN GRUBU</Text>
+                    <Text style={styles.idLabel}>{t.bloodType}</Text>
                     <Text style={styles.idValueBig}>{bloodType || "-"}</Text>
                   </View>
                 </View>
-                <Text style={styles.idLabel}>ACİL DURUM NO</Text>
+                <Text style={styles.idLabel}>{t.emergencyNo}</Text>
                 <Text style={styles.idValue}>{emergencyPhone || "-"}</Text>
 
-                <Text style={styles.idLabel}>NOTLAR / HASTALIKLAR</Text>
-                <Text style={styles.idValue}>{notes || "Yok"}</Text>
+                <Text style={styles.idLabel}>{t.notesIllnesses}</Text>
+                <Text style={styles.idValue}>{notes || t.none}</Text>
               </View>
             )}
 
-            <Text style={styles.sectionTitle}>{isSaved ? "Bilgileri Düzenle" : "Bilgilerinizi Girin"}</Text>
+            <Text style={styles.sectionTitle}>{isSaved ? t.editInfo : t.enterInfo}</Text>
 
-            <Text style={styles.inputLabel}>Ad Soyad</Text>
+            <Text style={styles.inputLabel}>{t.nameSurname}</Text>
             <TextInput
               style={styles.input}
               value={name}
               onChangeText={setName}
-              placeholder="Örn: Ahmet Yılmaz"
+              placeholder={t.namePlaceholder}
               placeholderTextColor="#666"
             />
 
-            <Text style={styles.inputLabel}>Kan Grubu</Text>
+            <Text style={styles.inputLabel}>{t.bloodTypeInput}</Text>
             <TextInput
               style={styles.input}
               value={bloodType}
               onChangeText={setBloodType}
-              placeholder="Örn: 0 Rh+"
+              placeholder={t.bloodPlaceholder}
               placeholderTextColor="#666"
             />
 
-            <Text style={styles.inputLabel}>Acil Durum Numarası (Yakını)</Text>
+            <Text style={styles.inputLabel}>{t.emergencyPhoneInput}</Text>
             <TextInput
               style={styles.input}
               value={emergencyPhone}
@@ -496,18 +748,18 @@ function App(): React.JSX.Element {
               placeholderTextColor="#666"
             />
 
-            <Text style={styles.inputLabel}>Tıbbi Notlar / Alerjiler</Text>
+            <Text style={styles.inputLabel}>{t.medicalNotes}</Text>
             <TextInput
               style={[styles.input, { height: 80 }]}
               value={notes}
               onChangeText={setNotes}
-              placeholder="Diyabet, İlaç Alerjisi vb."
+              placeholder={t.medicalPlaceholder}
               multiline
               placeholderTextColor="#666"
             />
 
             <TouchableOpacity style={styles.saveButton} onPress={saveProfile}>
-              <Text style={styles.saveButtonText}>KAYDET</Text>
+              <Text style={styles.saveButtonText}>{t.save}</Text>
             </TouchableOpacity>
 
           </ScrollView>
@@ -528,11 +780,54 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#333',
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#2a2a2c',
+    borderWidth: 1,
+    borderColor: '#FFD700',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+    position: 'relative',
+  },
+  logoPin: {
+    position: 'absolute',
+    top: -8,
+    left: -6,
+    fontSize: 11,
+  },
+  logoText: {
+    color: '#FFD700',
+    fontSize: 16,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+  },
   headerTitle: {
     color: '#FFD700',
     fontSize: 20,
     fontWeight: 'bold',
     letterSpacing: 1,
+  },
+  languageButton: {
+    position: 'absolute',
+    right: 12,
+    top: 12,
+    backgroundColor: '#333',
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  languageButtonText: {
+    color: '#FFD700',
+    fontWeight: 'bold',
+    fontSize: 12,
   },
 
   mapSection: { flex: 2 },
