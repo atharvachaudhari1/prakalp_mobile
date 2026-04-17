@@ -1,4 +1,13 @@
-import { AssemblyPoint } from '../../../types';
+export type AssemblyPointType = 'shelter' | 'medical' | 'food';
+
+export interface AssemblyPoint {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  capacity: number;
+  type: AssemblyPointType;
+}
 
 export const SAFE_ASSEMBLY_POINTS: AssemblyPoint[] = [
   {

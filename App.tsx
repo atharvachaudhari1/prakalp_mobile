@@ -1,6 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
-  SafeAreaView,
   StyleSheet,
   View,
   Text,
@@ -14,7 +13,11 @@ import {
   ScrollView,
   Linking,
   NativeModules,
+  KeyboardAvoidingView,
+  Pressable,
+  Vibration,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Marker, PROVIDER_GOOGLE, Polyline } from 'react-native-maps';
 import { BleManager } from 'react-native-ble-plx';
 import Geolocation from '@react-native-community/geolocation';
@@ -22,81 +25,20 @@ import Sound from 'react-native-sound';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { meshService } from './src/mesh/service';
 import { MeshStatusEvent, SosPacket } from './src/mesh/types';
+import {
+  TRANSLATIONS,
+  LANGUAGE_OPTIONS,
+  type Language,
+  isLanguage,
+  languagePillFor,
+} from './src/i18n/translations';
 
 const bleManager = new BleManager();
 
 // Setup Sound
 Sound.setCategory('Playback');
 
-const TRANSLATIONS = {
-  en: {
-    permissionErrorTitle: 'Permission Error',
-    permissionErrorMessage: 'Location permission was not granted.',
-    locationEstimateTitle: 'Location Estimate',
-    locationEstimateMessage: 'GPS signal is weak. Showing Mumbai disaster control center.',
-    torchErrorTitle: 'Error',
-    torchErrorMessage: 'Flashlight error: ',
-    sirenLoadError: 'Siren sound could not be loaded (file may be missing).',
-    sirenPlayError: 'An error occurred while playing the siren.',
-    sirenModuleError: 'Siren module error.',
-    scanDoneTitle: 'Scan Complete',
-    scanDoneMessage: 'Detected {count} signals nearby.',
-    waitingLocationTitle: 'Waiting for Location',
-    waitingLocationMessage: 'Please wait until the blue location dot appears.',
-    smsAppError: 'SMS app not found.',
-    smsMessage: 'EMERGENCY! I AM SAFE. My location: ',
-    saveSuccessTitle: 'Saved',
-    saveSuccessMessage: 'Your identity details have been saved.',
-    saveErrorTitle: 'Error',
-    saveErrorMessage: 'Something went wrong while saving.',
-    appTitle: '[Yanki] - Disaster Assistant',
-    nearest: 'Nearest',
-    waitingLocation: 'Waiting for location...',
-    torchOn: 'ON',
-    torchOff: 'FLASHLIGHT',
-    sirenOn: 'PLAYING',
-    sirenOff: 'SIREN',
-    scanning: 'SCANNING...',
-    radar: 'RADAR',
-    sendSms: 'SEND SMS',
-    sosButtonIdle: 'SOS MESH',
-    sosButtonPreparing: 'SOS PREPARING',
-    sosButtonBroadcasting: 'SOS SENT',
-    sosButtonFailed: 'SOS FAILED',
-    bluetoothEnablePrompt: 'Please enable Bluetooth to broadcast SOS.',
-    sosUnavailableTitle: 'Mesh Unavailable',
-    sosUnavailableMessage: 'Bluetooth mesh is unavailable. Opening SMS fallback.',
-    receivedSosTitle: 'SOS RECEIVED',
-    receivedSosMessage: 'Distress signal relayed from nearby network.',
-    timestampLabel: 'Timestamp',
-    identity: 'IDENTITY',
-    identityCardTitle: 'DISASTER ID CARD',
-    close: 'CLOSE',
-    savedCardTitle: 'EMERGENCY INFO CARD',
-    fullName: 'FULL NAME',
-    notProvided: 'Not provided',
-    bloodType: 'BLOOD TYPE',
-    emergencyNo: 'EMERGENCY NO',
-    notesIllnesses: 'NOTES / ILLNESSES',
-    none: 'None',
-    editInfo: 'Edit Information',
-    enterInfo: 'Enter Your Information',
-    nameSurname: 'Full Name',
-    namePlaceholder: 'Ex: John Doe',
-    bloodTypeInput: 'Blood Type',
-    bloodPlaceholder: 'Ex: O Rh+',
-    emergencyPhoneInput: 'Emergency Phone Number (Relative)',
-    medicalNotes: 'Medical Notes / Allergies',
-    medicalPlaceholder: 'Diabetes, Drug allergy, etc.',
-    save: 'SAVE',
-    nearestTag: ' (NEAREST)',
-    distanceLabel: 'Distance',
-    safeArea: 'Emergency Point',
-    shortestPathHint: 'Shortest path to nearest point is shown in gold.',
-  },
-} as const;
-
-// Mumbai emergency points: open grounds, fire stations, shelters, and DMU.
+// Mumbai emergency points: open grounds, fire stations, shelters, and DMU (from upstream).
 const ASSEMBLY_POINTS = [
   { id: 1, title: 'Shivaji Park (Dadar)', lat: 19.0268, long: 72.8380 },
   { id: 2, title: 'Azad Maidan (Fort)', lat: 18.9392, long: 72.8317 },
@@ -134,7 +76,46 @@ const getDistanceFromLatLonInKm = (lat1: number, lon1: number, lat2: number, lon
 
 const deg2rad = (deg: number) => deg * (Math.PI / 180);
 
+function lightTapFeedback() {
+  try {
+    if (Platform.OS === 'android') {
+      Vibration.vibrate(12);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+const palette = {
+  bg: '#08080c',
+  surface: '#12121a',
+  surface2: '#191922',
+  surface3: '#21212c',
+  border: '#2c2c3a',
+  borderSoft: 'rgba(255, 255, 255, 0.06)',
+  text: '#f6f6f9',
+  textSecondary: '#a4a4b3',
+  textMuted: '#6f6f80',
+  amber: '#e8b24a',
+  amberBright: '#f5cc6e',
+  amberDim: 'rgba(232, 178, 74, 0.12)',
+  green: '#3ee89a',
+  greenMuted: 'rgba(62, 232, 154, 0.15)',
+  red: '#ff7a7a',
+  redMuted: 'rgba(255, 122, 122, 0.14)',
+  blue: '#6ab8ff',
+  blueMuted: 'rgba(106, 184, 255, 0.16)',
+  orange: '#ffb454',
+  orangeMuted: 'rgba(255, 180, 84, 0.18)',
+  mapOverlay: 'rgba(10, 10, 14, 0.92)',
+  scrim: 'rgba(0, 0, 0, 0.62)',
+  iconPlate: 'rgba(255, 255, 255, 0.07)',
+  iconPlateActive: 'rgba(255, 255, 255, 0.22)',
+} as const;
+
 function App(): React.JSX.Element {
+  const insets = useSafeAreaInsets();
+  const [language, setLanguage] = useState<Language>('en');
   const [isScanning, setIsScanning] = useState(false);
   const [foundDevices, setFoundDevices] = useState<number>(0);
   const [userLocation, setUserLocation] = useState<{ latitude: number, longitude: number } | null>(null);
@@ -156,6 +137,7 @@ function App(): React.JSX.Element {
   const [emergencyPhone, setEmergencyPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [isSaved, setIsSaved] = useState(false);
+  const [languagePickerVisible, setLanguagePickerVisible] = useState(false);
 
   const [region, setRegion] = useState({
     latitude: 19.0760,
@@ -166,7 +148,7 @@ function App(): React.JSX.Element {
 
   const watchId = useRef<number | null>(null);
   const locationFound = useRef(false);
-  const t = TRANSLATIONS.en;
+  const t = TRANSLATIONS[language];
 
   useEffect(() => {
     const initializeApp = async () => {
@@ -205,6 +187,7 @@ function App(): React.JSX.Element {
     };
     initializeApp();
     loadProfile();
+    loadLanguage();
 
     // Preload sound
     const s = new Sound('siren.mp3', Sound.MAIN_BUNDLE, (error) => {
@@ -241,6 +224,32 @@ function App(): React.JSX.Element {
     );
     return () => unsubscribeMesh();
   }, [t.receivedSosMessage, t.receivedSosTitle, t.timestampLabel]);
+
+  const loadLanguage = async () => {
+    try {
+      const savedLanguage = await AsyncStorage.getItem('language');
+      if (isLanguage(savedLanguage)) {
+        setLanguage(savedLanguage);
+      }
+    } catch (e) {
+      console.log('Failed to load language', e);
+    }
+  };
+
+  const persistLanguage = async (code: Language) => {
+    setLanguage(code);
+    try {
+      await AsyncStorage.setItem('language', code);
+    } catch (e) {
+      console.log('Failed to save language', e);
+    }
+  };
+
+  const chooseLanguage = async (code: Language) => {
+    setLanguagePickerVisible(false);
+    lightTapFeedback();
+    await persistLanguage(code);
+  };
 
   const updateLocationState = (lat: number, long: number) => {
     locationFound.current = true;
@@ -340,9 +349,11 @@ function App(): React.JSX.Element {
       if (!isTorchOn) {
         Flashlight.turnOn();
         setIsTorchOn(true);
+        lightTapFeedback();
       } else {
         Flashlight.turnOff();
         setIsTorchOn(false);
+        lightTapFeedback();
       }
     } catch (e: any) {
       Alert.alert(t.torchErrorTitle, t.torchErrorMessage + e.message);
@@ -359,14 +370,16 @@ function App(): React.JSX.Element {
       if (isSirenOn) {
         sirenSound.stop();
         setIsSirenOn(false);
+        lightTapFeedback();
       } else {
+        setIsSirenOn(true);
+        lightTapFeedback();
         sirenSound.play((success) => {
           if (!success) {
             Alert.alert(t.saveErrorTitle, t.sirenPlayError);
             setIsSirenOn(false);
           }
         });
-        setIsSirenOn(true);
       }
     } catch (err) {
       Alert.alert(t.saveErrorTitle, t.sirenModuleError);
@@ -379,10 +392,12 @@ function App(): React.JSX.Element {
     if (isScanning) {
       bleManager.stopDeviceScan();
       setIsScanning(false);
+      lightTapFeedback();
       return;
     }
     setIsScanning(true);
     setFoundDevices(0);
+    lightTapFeedback();
     bleManager.startDeviceScan(null, null, (error, device) => {
       if (device) setFoundDevices(prev => prev + 1);
     });
@@ -446,6 +461,7 @@ function App(): React.JSX.Element {
       await meshService.sendSos(userLocation.latitude, userLocation.longitude, 4);
       console.log('[SOS] send success');
       setMeshStatus('broadcasting');
+      lightTapFeedback();
     } catch (error) {
       console.warn('[SOS] Failed to broadcast via mesh', error);
       Alert.alert(t.sosUnavailableTitle, t.sosUnavailableMessage);
@@ -484,34 +500,59 @@ function App(): React.JSX.Element {
       await AsyncStorage.setItem('emergencyPhone', emergencyPhone);
       await AsyncStorage.setItem('notes', notes);
       setIsSaved(true);
+      lightTapFeedback();
       Alert.alert(t.saveSuccessTitle, t.saveSuccessMessage);
     } catch {
       Alert.alert(t.saveErrorTitle, t.saveErrorMessage);
     }
   };
 
-  return (
-    <SafeAreaView style={styles.container}>
+  const sosLabel = isSosPreparing
+    ? t.sosButtonPreparing
+    : meshStatus === 'broadcasting'
+      ? t.sosButtonBroadcasting
+      : meshStatus === 'failed'
+        ? t.sosButtonFailed
+        : t.sosButtonIdle;
 
-      {/* HEADER */}
+  const canSendSos = !!userLocation && !isSosPreparing;
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
-        <View style={styles.brandRow}>
+        <View style={styles.headerLeft}>
           <View style={styles.logoBadge}>
-            <Text style={styles.logoPin}>📍</Text>
-            <Text style={styles.logoText}>Y</Text>
+            <Text style={styles.logoGlyph}>◎</Text>
           </View>
-          <Text style={styles.headerTitle}>{t.appTitle}</Text>
+          <View style={styles.headerTitles}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {t.appTitle}
+            </Text>
+            <Text style={styles.headerSubtitle}>{t.headerSubtitle}</Text>
+          </View>
         </View>
+        <TouchableOpacity
+          style={styles.languagePill}
+          onPress={() => setLanguagePickerVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t.languagePickerTitle}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Text style={styles.languagePillText} numberOfLines={1} adjustsFontSizeToFit>
+            {languagePillFor(language)}
+          </Text>
+        </TouchableOpacity>
+        <View style={styles.headerAccentBar} pointerEvents="none" />
       </View>
 
-      {/* MAP SECTION */}
       <View style={styles.mapSection}>
         <MapView
           provider={PROVIDER_GOOGLE}
           style={styles.map}
           region={region}
-          showsUserLocation={true}
-          showsMyLocationButton={true}
+          showsUserLocation
+          showsMyLocationButton
+          mapPadding={{ top: 12, right: 12, bottom: 8, left: 12 }}
         >
           {ASSEMBLY_POINTS.map((p) => {
             const isNearest = nearestPoint && nearestPoint.id === p.id;
@@ -521,7 +562,7 @@ function App(): React.JSX.Element {
                 coordinate={{ latitude: p.lat, longitude: p.long }}
                 title={p.title + (isNearest ? t.nearestTag : '')}
                 description={isNearest ? `${t.distanceLabel}: ${nearestPoint.distance} km` : t.safeArea}
-                pinColor={isNearest ? "orange" : "red"}
+                pinColor={isNearest ? '#f0b94a' : '#c2410c'}
               />
             );
           })}
@@ -529,324 +570,994 @@ function App(): React.JSX.Element {
             <Polyline
               coordinates={[
                 userLocation,
-                { latitude: nearestPoint.lat, longitude: nearestPoint.long }
+                { latitude: nearestPoint.lat, longitude: nearestPoint.long },
               ]}
-              strokeColor="#FFD700"
-              strokeWidth={4}
-              lineDashPattern={[10, 5]}
+              strokeColor={palette.amberBright}
+              strokeWidth={3}
+              lineDashPattern={[12, 8]}
             />
           )}
         </MapView>
 
-        {/* INFO OVERLAY */}
-        <View style={styles.infoOverlay}>
-          <Text style={styles.infoText}>
-            {nearestPoint
-              ? `📍 ${t.nearest}: ${nearestPoint.title} \n (${nearestPoint.distance} km)\n${t.shortestPathHint}\n📶 SOS: ${receivedSosCount}${lastReceivedSos ? ` | ${lastReceivedSos.hops} hops` : ''}`
-              : t.waitingLocation}
-          </Text>
+        <View style={styles.infoOverlay} accessibilityLiveRegion="polite">
+          {nearestPoint ? (
+            <>
+              <Text style={styles.overlayEyebrow}>{t.nearest}</Text>
+              <Text style={styles.overlayTitle} numberOfLines={2}>
+                {nearestPoint.title}
+              </Text>
+              <View style={styles.overlayDistanceRow}>
+                <Text style={styles.overlayDistance}>
+                  {t.distanceLabel}: {nearestPoint.distance} km
+                </Text>
+              </View>
+              <Text style={styles.overlayPathHint}>{t.shortestPathHint}</Text>
+              <View style={styles.overlayDivider} />
+              <View style={styles.overlaySosRow}>
+                <Text style={styles.overlaySosLabel}>SOS</Text>
+                <View style={styles.overlayCountPill}>
+                  <Text style={styles.overlayCountPillText}>{receivedSosCount}</Text>
+                </View>
+                {lastReceivedSos ? (
+                  <Text style={styles.overlayHopsText}>
+                    {' '}
+                    · {lastReceivedSos.hops} {t.hopsLabel}
+                  </Text>
+                ) : null}
+              </View>
+            </>
+          ) : (
+            <View style={styles.overlayWaiting}>
+              <ActivityIndicator color={palette.amberBright} size="small" />
+              <View style={styles.overlayWaitingTextCol}>
+                <Text style={styles.overlayWaitingText}>{t.waitingLocation}</Text>
+                <Text style={styles.overlayWaitingHelper}>{t.mapWaitingHelper}</Text>
+              </View>
+            </View>
+          )}
         </View>
       </View>
 
-      {/* TOOLS GRID */}
-      <View style={styles.gridContainer}>
+      <View
+        style={[
+          styles.toolsSection,
+          { paddingBottom: Math.max(insets.bottom, 14) },
+        ]}
+      >
+        <Text style={styles.toolsSectionLabel}>{t.toolsSectionLabel}</Text>
+        <Text style={styles.toolsHintText}>{t.toolsHint}</Text>
+        <View style={styles.gridRow}>
+          <TouchableOpacity
+            style={[styles.toolTile, isTorchOn ? styles.toolTileTorchOn : styles.toolTileNeutral]}
+            onPress={toggleTorch}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={isTorchOn ? t.torchOn : t.torchOff}
+          >
+            <View
+              style={[
+                styles.toolIconRing,
+                isTorchOn ? styles.toolIconRingLight : styles.toolIconRingMuted,
+              ]}
+            >
+              <Text style={styles.toolIcon}>🔦</Text>
+            </View>
+            <Text style={[styles.toolLabel, isTorchOn && styles.toolLabelOnLight]}>
+              {isTorchOn ? t.torchOn : t.torchOff}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.toolTile, isSirenOn ? styles.toolTileSiren : styles.toolTileNeutral]}
+            onPress={toggleSiren}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={isSirenOn ? t.sirenOn : t.sirenOff}
+          >
+            <View
+              style={[
+                styles.toolIconRing,
+                isSirenOn ? styles.toolIconRingLight : styles.toolIconRingMuted,
+              ]}
+            >
+              <Text style={styles.toolIcon}>📢</Text>
+            </View>
+            <Text style={[styles.toolLabel, isSirenOn && styles.toolLabelOnColor]}>
+              {isSirenOn ? t.sirenOn : t.sirenOff}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.gridRow}>
+          <TouchableOpacity
+            style={[styles.toolTile, isScanning ? styles.toolTileRadar : styles.toolTileNeutral]}
+            onPress={startRadar}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={isScanning ? t.scanning : t.radar}
+          >
+            <View
+              style={[
+                styles.toolIconRing,
+                isScanning ? styles.toolIconRingLight : styles.toolIconRingMuted,
+              ]}
+            >
+              {isScanning ? (
+                <ActivityIndicator color={palette.text} size="small" />
+              ) : (
+                <Text style={styles.toolIcon}>📡</Text>
+              )}
+            </View>
+            <Text style={[styles.toolLabel, isScanning && styles.toolLabelOnColor]}>
+              {isScanning ? t.scanning : t.radar}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.toolTile,
+              styles.toolTileSos,
+              !canSendSos && styles.toolTileSosDisabled,
+            ]}
+            onPress={triggerSos}
+            disabled={!canSendSos}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={sosLabel}
+            {...(!userLocation ? { accessibilityHint: t.sosNeedsGpsHint } : {})}
+            accessibilityState={{ disabled: !canSendSos }}
+          >
+            <View style={[styles.toolIconRing, styles.toolIconRingLight]}>
+              <Text style={styles.toolIcon}>🆘</Text>
+            </View>
+            <Text style={[styles.toolLabel, styles.toolLabelOnColor]}>{sosLabel}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {!userLocation ? (
+          <View style={styles.sosHintRow}>
+            <View style={styles.sosHintSpacer} />
+            <View style={styles.sosHintCol}>
+              <Text style={styles.sosGpsHintText} numberOfLines={2}>
+                {t.sosNeedsGpsHint}
+              </Text>
+            </View>
+          </View>
+        ) : null}
 
         <TouchableOpacity
-          style={[styles.gridButton, isTorchOn ? styles.activeBtn : styles.inactiveBtn]}
-          onPress={toggleTorch}
-        >
-          <Text style={styles.btnEmoji}>🔦</Text>
-          <Text style={styles.btnLabel}>{isTorchOn ? t.torchOn : t.torchOff}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.gridButton, isSirenOn ? styles.alarmBtn : styles.inactiveBtn]}
-          onPress={toggleSiren}
-        >
-          <Text style={styles.btnEmoji}>📢</Text>
-          <Text style={styles.btnLabel}>{isSirenOn ? t.sirenOn : t.sirenOff}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.gridButton, isScanning ? styles.scanningBtn : styles.inactiveBtn]}
-          onPress={startRadar}
-        >
-          {isScanning
-            ? <ActivityIndicator color="white" />
-            : <Text style={styles.btnEmoji}>📡</Text>
-          }
-          <Text style={styles.btnLabel}>{isScanning ? t.scanning : t.radar}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.gridButton, styles.smsBtn]}
-          onPress={triggerSos}
-        >
-          <Text style={styles.btnEmoji}>💬</Text>
-          <Text style={styles.btnLabel}>
-            {isSosPreparing
-              ? t.sosButtonPreparing
-              : meshStatus === 'broadcasting'
-                ? t.sosButtonBroadcasting
-                : meshStatus === 'failed'
-                  ? t.sosButtonFailed
-                  : t.sosButtonIdle}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.gridButton, styles.identityBtn]}
+          style={styles.identityRow}
           onPress={() => setIsProfileOpen(true)}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={t.identity}
+          accessibilityHint={isSaved ? t.editInfo : t.enterInfo}
         >
-          <Text style={styles.btnEmoji}>🪪</Text>
-          <Text style={styles.btnLabel}>{t.identity}</Text>
+          <View style={styles.identityIconWrap}>
+            <Text style={styles.identityIcon}>🪪</Text>
+          </View>
+          <View style={styles.identityTextBlock}>
+            <Text style={styles.identityTitle}>{t.identity}</Text>
+            <Text style={styles.identityHint}>
+              {isSaved ? t.editInfo : t.enterInfo}
+            </Text>
+          </View>
+          <Text style={styles.identityChevron}>›</Text>
         </TouchableOpacity>
-
       </View>
 
-      {/* IDENTITY MODAL */}
-      <Modal
-        visible={isProfileOpen}
-        animationType="slide"
-        presentationStyle="pageSheet"
-      >
-        <SafeAreaView style={styles.modalContainer}>
+      <Modal visible={isProfileOpen} animationType="slide" presentationStyle="pageSheet">
+        <SafeAreaView style={styles.modalRoot} edges={['top', 'left', 'right', 'bottom']}>
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{t.identityCardTitle}</Text>
-            <TouchableOpacity onPress={() => setIsProfileOpen(false)}>
-              <Text style={styles.closeText}>{t.close}</Text>
+            <View>
+              <Text style={styles.modalEyebrow}>{t.identity}</Text>
+              <Text style={styles.modalTitle}>{t.identityCardTitle}</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.modalCloseBtn}
+              onPress={() => setIsProfileOpen(false)}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel={t.close}
+            >
+              <Text style={styles.modalCloseText}>✕</Text>
             </TouchableOpacity>
           </View>
 
-          <ScrollView style={styles.modalBody}>
-
-            {/* READ ONLY CARD (IF SAVED) */}
-            {isSaved && (
-              <View style={styles.idCard}>
-                <Text style={styles.idCardTitle}>{t.savedCardTitle}</Text>
-                <View style={styles.idRow}>
-                  <View>
-                    <Text style={styles.idLabel}>{t.fullName}</Text>
-                    <Text style={styles.idValue}>{name || t.notProvided}</Text>
+          <KeyboardAvoidingView
+            style={styles.modalKeyboard}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
+          >
+            <ScrollView
+              style={styles.modalScroll}
+              contentContainerStyle={styles.modalScrollContent}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              showsVerticalScrollIndicator={false}
+            >
+              {isSaved && (
+                <View style={styles.idCard}>
+                  <Text style={styles.idCardBadge}>{t.savedCardTitle}</Text>
+                  <View style={styles.idRow}>
+                    <View style={styles.idCol}>
+                      <Text style={styles.idLabel}>{t.fullName}</Text>
+                      <Text style={styles.idValue}>{name || t.notProvided}</Text>
+                    </View>
+                    <View style={styles.idBloodCol}>
+                      <Text style={styles.idLabel}>{t.bloodType}</Text>
+                      <Text style={styles.idValueBig}>{bloodType || '—'}</Text>
+                    </View>
                   </View>
-                  <View>
-                    <Text style={styles.idLabel}>{t.bloodType}</Text>
-                    <Text style={styles.idValueBig}>{bloodType || "-"}</Text>
-                  </View>
+                  <Text style={styles.idLabel}>{t.emergencyNo}</Text>
+                  <Text style={styles.idValue}>{emergencyPhone || '—'}</Text>
+                  <Text style={styles.idLabel}>{t.notesIllnesses}</Text>
+                  <Text style={styles.idValueSmall}>{notes || t.none}</Text>
                 </View>
-                <Text style={styles.idLabel}>{t.emergencyNo}</Text>
-                <Text style={styles.idValue}>{emergencyPhone || "-"}</Text>
+              )}
 
-                <Text style={styles.idLabel}>{t.notesIllnesses}</Text>
-                <Text style={styles.idValue}>{notes || t.none}</Text>
-              </View>
-            )}
+              <Text style={styles.sectionTitle}>{isSaved ? t.editInfo : t.enterInfo}</Text>
 
-            <Text style={styles.sectionTitle}>{isSaved ? t.editInfo : t.enterInfo}</Text>
+              <Text style={styles.inputLabel}>{t.nameSurname}</Text>
+              <TextInput
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+                placeholder={t.namePlaceholder}
+                placeholderTextColor={palette.textMuted}
+                autoCapitalize="words"
+                autoCorrect={false}
+                returnKeyType="next"
+                blurOnSubmit={false}
+              />
 
-            <Text style={styles.inputLabel}>{t.nameSurname}</Text>
-            <TextInput
-              style={styles.input}
-              value={name}
-              onChangeText={setName}
-              placeholder={t.namePlaceholder}
-              placeholderTextColor="#666"
-            />
+              <Text style={styles.inputLabel}>{t.bloodTypeInput}</Text>
+              <TextInput
+                style={styles.input}
+                value={bloodType}
+                onChangeText={setBloodType}
+                placeholder={t.bloodPlaceholder}
+                placeholderTextColor={palette.textMuted}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                returnKeyType="next"
+                blurOnSubmit={false}
+              />
 
-            <Text style={styles.inputLabel}>{t.bloodTypeInput}</Text>
-            <TextInput
-              style={styles.input}
-              value={bloodType}
-              onChangeText={setBloodType}
-              placeholder={t.bloodPlaceholder}
-              placeholderTextColor="#666"
-            />
+              <Text style={styles.inputLabel}>{t.emergencyPhoneInput}</Text>
+              <TextInput
+                style={styles.input}
+                value={emergencyPhone}
+                onChangeText={setEmergencyPhone}
+                placeholder="0555…"
+                keyboardType="phone-pad"
+                placeholderTextColor={palette.textMuted}
+                returnKeyType="next"
+                blurOnSubmit={false}
+              />
 
-            <Text style={styles.inputLabel}>{t.emergencyPhoneInput}</Text>
-            <TextInput
-              style={styles.input}
-              value={emergencyPhone}
-              onChangeText={setEmergencyPhone}
-              placeholder="0555..."
-              keyboardType="phone-pad"
-              placeholderTextColor="#666"
-            />
+              <Text style={styles.inputLabel}>{t.medicalNotes}</Text>
+              <TextInput
+                style={[styles.input, styles.inputMultiline]}
+                value={notes}
+                onChangeText={setNotes}
+                placeholder={t.medicalPlaceholder}
+                multiline
+                placeholderTextColor={palette.textMuted}
+                textAlignVertical="top"
+                returnKeyType="default"
+              />
 
-            <Text style={styles.inputLabel}>{t.medicalNotes}</Text>
-            <TextInput
-              style={[styles.input, { height: 80 }]}
-              value={notes}
-              onChangeText={setNotes}
-              placeholder={t.medicalPlaceholder}
-              multiline
-              placeholderTextColor="#666"
-            />
-
-            <TouchableOpacity style={styles.saveButton} onPress={saveProfile}>
-              <Text style={styles.saveButtonText}>{t.save}</Text>
-            </TouchableOpacity>
-
-          </ScrollView>
+              <TouchableOpacity style={styles.saveButton} onPress={saveProfile} activeOpacity={0.9}>
+                <Text style={styles.saveButtonText}>{t.save}</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
 
+      <Modal
+        visible={languagePickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLanguagePickerVisible(false)}
+      >
+        <View style={styles.langModalWrap}>
+          <Pressable
+            style={styles.langModalDim}
+            onPress={() => setLanguagePickerVisible(false)}
+            accessibilityRole="button"
+            accessibilityLabel={t.close}
+          />
+          <SafeAreaView style={styles.langModalSheet} edges={['bottom']}>
+            <View style={styles.langSheetHandle} />
+            <Text style={styles.langModalTitle}>{t.languagePickerTitle}</Text>
+            <ScrollView
+              style={styles.langScroll}
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator
+            >
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <TouchableOpacity
+                  key={opt.code}
+                  style={[styles.langRow, language === opt.code && styles.langRowSelected]}
+                  onPress={() => chooseLanguage(opt.code)}
+                  activeOpacity={0.88}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: language === opt.code }}
+                >
+                  <View style={styles.langRowTexts}>
+                    <Text style={styles.langRowNative}>{opt.labelNative}</Text>
+                    <Text style={styles.langRowEn}>{opt.labelEn}</Text>
+                  </View>
+                  {language === opt.code ? (
+                    <Text style={styles.langCheck}>✓</Text>
+                  ) : null}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
+  container: {
+    flex: 1,
+    backgroundColor: palette.bg,
+  },
 
   header: {
-    backgroundColor: '#1c1c1e',
-    padding: 15,
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#333',
-  },
-  brandRow: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    backgroundColor: palette.surface,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.border,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.22,
+        shadowRadius: 10,
+      },
+      android: { elevation: 4 },
+    }),
+  },
+  headerAccentBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: '18%',
+    right: '18%',
+    height: 2,
+    borderRadius: 2,
+    backgroundColor: palette.amber,
+    opacity: 0.45,
+  },
+  headerLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 12,
   },
   logoBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#2a2a2c',
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: palette.amberDim,
     borderWidth: 1,
-    borderColor: '#FFD700',
+    borderColor: 'rgba(232, 178, 74, 0.4)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 8,
-    position: 'relative',
+    ...Platform.select({
+      ios: {
+        shadowColor: palette.amber,
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.35,
+        shadowRadius: 8,
+      },
+      android: { elevation: 3 },
+    }),
   },
-  logoPin: {
-    position: 'absolute',
-    top: -8,
-    left: -6,
-    fontSize: 11,
+  logoGlyph: {
+    color: palette.amber,
+    fontSize: 20,
+    fontWeight: '700',
   },
-  logoText: {
-    color: '#FFD700',
-    fontSize: 16,
-    fontWeight: 'bold',
-    letterSpacing: 0.5,
+  headerTitles: {
+    flex: 1,
+    marginLeft: 12,
   },
   headerTitle: {
-    color: '#FFD700',
-    fontSize: 20,
-    fontWeight: 'bold',
-    letterSpacing: 1,
+    color: palette.text,
+    fontSize: 21,
+    fontWeight: '700',
+    letterSpacing: 0.15,
   },
-  languageButton: {
-    position: 'absolute',
-    right: 12,
-    top: 12,
-    backgroundColor: '#333',
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+  headerSubtitle: {
+    color: palette.textMuted,
+    fontSize: 13,
+    marginTop: 4,
+    lineHeight: 19,
   },
-  languageButtonText: {
-    color: '#FFD700',
-    fontWeight: 'bold',
-    fontSize: 12,
+  languagePill: {
+    backgroundColor: palette.surface3,
+    paddingVertical: 9,
+    paddingHorizontal: 11,
+    minWidth: 44,
+    maxWidth: 72,
+    alignItems: 'center',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: palette.borderSoft,
+  },
+  languagePillText: {
+    color: palette.amber,
+    fontWeight: '700',
+    fontSize: 13,
+    letterSpacing: 0.4,
+    maxWidth: 64,
+    textAlign: 'center',
   },
 
-  mapSection: { flex: 2 },
+  langModalWrap: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  langModalDim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: palette.scrim,
+  },
+  langModalSheet: {
+    backgroundColor: palette.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1,
+    borderTopColor: palette.borderSoft,
+    paddingTop: 6,
+    paddingBottom: 4,
+    maxHeight: 500,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: -8 },
+        shadowOpacity: 0.35,
+        shadowRadius: 16,
+      },
+      android: { elevation: 24 },
+    }),
+  },
+  langSheetHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: palette.border,
+    marginBottom: 10,
+    opacity: 0.85,
+  },
+  langModalTitle: {
+    color: palette.text,
+    fontSize: 18,
+    fontWeight: '700',
+    paddingHorizontal: 22,
+    paddingBottom: 8,
+    letterSpacing: 0.2,
+  },
+  langScroll: {
+    maxHeight: 400,
+  },
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 15,
+    paddingHorizontal: 22,
+    marginHorizontal: 10,
+    marginBottom: 4,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  langRowSelected: {
+    backgroundColor: palette.amberDim,
+    borderColor: 'rgba(232, 178, 74, 0.28)',
+  },
+  langRowTexts: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  langRowNative: {
+    color: palette.text,
+    fontSize: 17,
+    fontWeight: '600',
+    writingDirection: 'ltr',
+  },
+  langRowEn: {
+    color: palette.textMuted,
+    fontSize: 13,
+    marginTop: 3,
+  },
+  langCheck: {
+    color: palette.amber,
+    fontSize: 20,
+    fontWeight: '700',
+  },
+
+  mapSection: {
+    flex: 1,
+    minHeight: 220,
+  },
   map: { ...StyleSheet.absoluteFillObject },
 
   infoOverlay: {
     position: 'absolute',
-    top: 20,
+    top: 16,
+    left: 14,
+    right: 14,
+    maxWidth: 420,
     alignSelf: 'center',
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    padding: 10,
+    backgroundColor: palette.mapOverlay,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(232, 178, 74, 0.28)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  overlayEyebrow: {
+    color: palette.amber,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+  },
+  overlayTitle: {
+    color: palette.text,
+    fontSize: 18,
+    fontWeight: '700',
+    lineHeight: 24,
+  },
+  overlayDistanceRow: {
+    marginTop: 8,
+  },
+  overlayDistance: {
+    color: palette.textSecondary,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  overlayPathHint: {
+    color: palette.textMuted,
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 8,
+    lineHeight: 15,
+    fontStyle: 'italic',
+  },
+  overlayDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: palette.border,
+    marginVertical: 12,
+  },
+  overlaySosRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+  },
+  overlaySosLabel: {
+    color: palette.textMuted,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginRight: 8,
+  },
+  overlayCountPill: {
+    backgroundColor: palette.amberDim,
+    borderWidth: 1,
+    borderColor: 'rgba(232, 178, 74, 0.35)',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
     borderRadius: 10,
   },
-  infoText: { color: '#FFD700', fontWeight: 'bold', textAlign: 'center' },
-
-  gridContainer: {
-    flex: 1,
-    backgroundColor: '#1c1c1e',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    padding: 10,
-    justifyContent: 'space-between',
-    alignContent: 'center',
+  overlayCountPillText: {
+    color: palette.amberBright,
+    fontSize: 13,
+    fontWeight: '800',
   },
-  gridButton: {
+  overlayHopsText: {
+    color: palette.textSecondary,
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  overlayWaiting: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 2,
+  },
+  overlayWaitingTextCol: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  overlayWaitingText: {
+    color: palette.text,
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 20,
+  },
+  overlayWaitingHelper: {
+    color: palette.textMuted,
+    fontSize: 12,
+    marginTop: 6,
+    lineHeight: 17,
+  },
+
+  toolsSection: {
+    backgroundColor: palette.surface,
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    marginTop: -14,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderTopWidth: 1,
+    borderTopColor: palette.borderSoft,
+    zIndex: 4,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: -6 },
+        shadowOpacity: 0.28,
+        shadowRadius: 14,
+      },
+      android: { elevation: 12 },
+    }),
+  },
+  toolsSectionLabel: {
+    color: palette.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: 6,
+    opacity: 0.95,
+  },
+  toolsHintText: {
+    color: palette.textSecondary,
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 14,
+    opacity: 0.92,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 11,
+  },
+  toolTile: {
     width: '48%',
-    height: '45%',
-    borderRadius: 15,
+    minHeight: 112,
+    borderRadius: 18,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.22,
+        shadowRadius: 8,
+      },
+      android: { elevation: 3 },
+    }),
+  },
+  toolTileNeutral: {
+    backgroundColor: palette.surface2,
+    borderColor: palette.border,
+  },
+  toolTileTorchOn: {
+    backgroundColor: palette.amber,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  toolTileSiren: {
+    backgroundColor: palette.red,
+    borderColor: 'rgba(255,255,255,0.22)',
+  },
+  toolTileRadar: {
+    backgroundColor: palette.blue,
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  toolTileSos: {
+    backgroundColor: palette.green,
+    borderColor: 'rgba(255,255,255,0.22)',
+  },
+  toolTileSosDisabled: {
+    opacity: 0.42,
+  },
+  toolIconRing: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 10,
-    elevation: 3,
+  },
+  toolIconRingMuted: {
+    backgroundColor: palette.iconPlate,
+    borderWidth: 1,
+    borderColor: palette.borderSoft,
+  },
+  toolIconRingLight: {
+    backgroundColor: palette.iconPlateActive,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  toolIcon: {
+    fontSize: 26,
+  },
+  toolLabel: {
+    color: palette.text,
+    fontWeight: '700',
+    fontSize: 12,
+    textAlign: 'center',
+    letterSpacing: 0.35,
+    lineHeight: 16,
+    maxWidth: '100%',
+  },
+  toolLabelOnLight: {
+    color: '#1a1204',
+  },
+  toolLabelOnColor: {
+    color: '#0d0d12',
   },
 
-  inactiveBtn: { backgroundColor: '#333' },
-  activeBtn: { backgroundColor: '#fff' },
-  alarmBtn: { backgroundColor: '#FF3B30' },
-  scanningBtn: { backgroundColor: '#32ADE6' },
-  smsBtn: { backgroundColor: '#34C759' },
-  identityBtn: { backgroundColor: '#FF9500', width: '100%', marginTop: 5 },
-
-  btnEmoji: { fontSize: 32, marginBottom: 5 },
-  btnLabel: {
-    color: 'white',
-    fontWeight: 'bold',
-    fontSize: 14,
-    textShadowColor: 'rgba(0,0,0,0.5)',
-    textShadowRadius: 2,
+  sosHintRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  sosHintSpacer: {
+    width: '48%',
+  },
+  sosHintCol: {
+    width: '48%',
+    paddingLeft: 2,
+  },
+  sosGpsHintText: {
+    color: palette.amberBright,
+    fontSize: 11,
+    fontWeight: '600',
+    lineHeight: 15,
+    textAlign: 'center',
   },
 
-  // Modal Styles
-  modalContainer: { flex: 1, backgroundColor: '#1c1c1e' },
+  identityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: palette.surface2,
+    borderRadius: 18,
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: palette.border,
+    borderLeftWidth: 3,
+    borderLeftColor: palette.amber,
+    marginTop: 4,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
+      },
+      android: { elevation: 2 },
+    }),
+  },
+  identityIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: palette.iconPlate,
+    borderWidth: 1,
+    borderColor: palette.borderSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  identityIcon: {
+    fontSize: 24,
+  },
+  identityTextBlock: {
+    flex: 1,
+  },
+  identityTitle: {
+    color: palette.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  identityHint: {
+    color: palette.textMuted,
+    fontSize: 13,
+    marginTop: 2,
+  },
+  identityChevron: {
+    color: palette.textMuted,
+    fontSize: 22,
+    fontWeight: '300',
+  },
+
+  modalRoot: {
+    flex: 1,
+    backgroundColor: palette.bg,
+  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#333',
+    alignItems: 'flex-start',
+    paddingHorizontal: 22,
+    paddingTop: 10,
+    paddingBottom: 18,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: palette.borderSoft,
   },
-  modalTitle: { color: 'white', fontSize: 18, fontWeight: 'bold' },
-  closeText: { color: '#FF3B30', fontSize: 16, fontWeight: 'bold' },
-  modalBody: { padding: 20 },
+  modalEyebrow: {
+    color: palette.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  modalTitle: {
+    color: palette.text,
+    fontSize: 20,
+    fontWeight: '700',
+    maxWidth: 280,
+  },
+  modalCloseBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: palette.surface2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: palette.borderSoft,
+  },
+  modalCloseText: {
+    color: palette.textSecondary,
+    fontSize: 18,
+    fontWeight: '500',
+  },
+  modalKeyboard: {
+    flex: 1,
+  },
+  modalScroll: {
+    flex: 1,
+  },
+  modalScrollContent: {
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 36,
+  },
 
-  inputLabel: { color: '#888', marginTop: 15, marginBottom: 5, fontSize: 14 },
+  idCard: {
+    backgroundColor: '#3a1518',
+    borderRadius: 18,
+    padding: 20,
+    marginBottom: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 122, 122, 0.32)',
+  },
+  idCardBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(0,0,0,0.25)',
+    color: palette.textSecondary,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginBottom: 14,
+    textTransform: 'uppercase',
+  },
+  idRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  idCol: {
+    flex: 1,
+  },
+  idBloodCol: {
+    alignItems: 'flex-end',
+    minWidth: 72,
+  },
+  idLabel: {
+    color: 'rgba(255,255,255,0.55)',
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  idValue: {
+    color: palette.text,
+    fontSize: 17,
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  idValueBig: {
+    color: palette.amber,
+    fontSize: 36,
+    fontWeight: '800',
+    lineHeight: 40,
+  },
+  idValueSmall: {
+    color: palette.text,
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '500',
+  },
+
+  sectionTitle: {
+    color: palette.text,
+    fontSize: 18,
+    fontWeight: '700',
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  inputLabel: {
+    color: palette.textSecondary,
+    marginTop: 4,
+    marginBottom: 8,
+    fontSize: 13,
+    fontWeight: '600',
+  },
   input: {
-    backgroundColor: '#333',
-    color: 'white',
-    padding: 15,
-    borderRadius: 10,
+    backgroundColor: palette.surface2,
+    color: palette.text,
+    paddingVertical: 15,
+    paddingHorizontal: 17,
+    borderRadius: 16,
     fontSize: 16,
+    borderWidth: 1,
+    borderColor: palette.borderSoft,
+  },
+  inputMultiline: {
+    minHeight: 100,
+    paddingTop: 14,
   },
   saveButton: {
-    backgroundColor: '#34C759',
-    padding: 15,
-    borderRadius: 10,
+    backgroundColor: palette.green,
+    paddingVertical: 17,
+    borderRadius: 16,
     marginTop: 30,
-    marginBottom: 50,
     alignItems: 'center',
+    shadowColor: palette.green,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 5,
   },
-  saveButtonText: { color: 'white', fontWeight: 'bold', fontSize: 16 },
-
-  sectionTitle: { color: 'white', fontSize: 20, fontWeight: 'bold', marginTop: 20, marginBottom: 10 },
-
-  // ID Card Styles
-  idCard: {
-    backgroundColor: '#FF3B30', // Red Emergency Card
-    borderRadius: 15,
-    padding: 20,
-    marginBottom: 20,
+  saveButtonText: {
+    color: '#06281f',
+    fontWeight: '800',
+    fontSize: 16,
+    letterSpacing: 0.4,
   },
-  idCardTitle: { color: 'rgba(255,255,255,0.8)', fontSize: 14, fontWeight: 'bold', marginBottom: 15, textAlign: 'right' },
-  idRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 15 },
-  idLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 12, marginBottom: 2 },
-  idValue: { color: 'white', fontSize: 18, fontWeight: 'bold', marginBottom: 10 },
-  idValueBig: { color: 'white', fontSize: 32, fontWeight: 'bold' },
 });
 
 export default App;
