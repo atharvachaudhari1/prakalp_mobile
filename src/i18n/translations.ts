@@ -91,6 +91,8 @@ export type AppStrings = {
   mapWaitingHelper: string;
   /** Map polyline / routing hint (upstream) */
   shortestPathHint: string;
+  /** Shown on the map when there is no network (canvas offline map, no street tiles) */
+  offlineMapModeLabel: string;
 };
 
 export const LANGUAGE_OPTIONS: readonly {
@@ -135,7 +137,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'Your identity details have been saved.',
     saveErrorTitle: 'Error',
     saveErrorMessage: 'Something went wrong while saving.',
-    appTitle: 'Yankı',
+    appTitle: 'Arka',
     headerSubtitle: 'Offline maps & emergency tools',
     toolsSectionLabel: 'Quick tools',
     nearest: 'Nearest',
@@ -187,6 +189,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'If this is slow, turn on Location in system settings.',
     shortestPathHint:
       'Gold dashed line: shortest path to the nearest emergency point.',
+    offlineMapModeLabel:
+      'Offline — assembly map (no street tiles). Pinch to zoom.',
   },
 
   hi: {
@@ -210,7 +214,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'आपकी पहचान विवरण सहेज लिए गए।',
     saveErrorTitle: 'त्रुटि',
     saveErrorMessage: 'सहेजते समय समस्या हुई।',
-    appTitle: 'यान्की',
+    appTitle: 'Arka',
     headerSubtitle: 'ऑफ़लाइन नक्शा और आपातकालीन उपकरण',
     toolsSectionLabel: 'त्वरित उपकरण',
     nearest: 'निकटतम',
@@ -262,6 +266,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'देर हो तो सेटिंग्स में लोकेशन चालू करें।',
     shortestPathHint:
       'सुनहरी बिंदीदार रेखा: निकटतम आपात बिंदु का सबसे छोटा रास्ता।',
+    offlineMapModeLabel:
+      'ऑफ़लाइन — आपात मानचित्र (सड़क नक्शा नहीं)। ज़ूम के लिए पिंच करें।',
   },
 
   ta: {
@@ -284,7 +290,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'அடையாள விவரங்கள் சேமிக்கப்பட்டன.',
     saveErrorTitle: 'பிழை',
     saveErrorMessage: 'சேமிக்கும்போது சிக்கல்.',
-    appTitle: 'யான்கி',
+    appTitle: 'Arka',
     headerSubtitle: 'ஆஃப்லைன் வரைபடமும் அவசரக் கருவிகளும்',
     toolsSectionLabel: 'விரைவுக் கருவிகள்',
     nearest: 'அருகாமை',
@@ -336,6 +342,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'மெதுவாக இருந்தால் அமைப்புகளில் இருப்பிடத்தை இயக்கவும்.',
     shortestPathHint:
       'தங்க நிற புள்ளி வரை: அருகிலுள்ள அவசர புள்ளிக்கு குறுகிய பாதை.',
+    offlineMapModeLabel:
+      'இணையமில்லை — அவசர வரைபடம் (தெருக்கள் இல்லை). பின்ச் செய்து பெரிதாக்கவும்.',
   },
 
   te: {
@@ -358,7 +366,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'గుర్తింపు వివరాలు సేవ్ అయ్యాయి.',
     saveErrorTitle: 'లోపం',
     saveErrorMessage: 'సేవ్ చేస్తూ సమస్య.',
-    appTitle: 'యాంకి',
+    appTitle: 'Arka',
     headerSubtitle: 'ఆఫ్‌లైన్ మ్యాప్‌లు & అత్యవసర సాధనాలు',
     toolsSectionLabel: 'త్వరిత సాధనాలు',
     nearest: 'దగ్గరలో',
@@ -410,6 +418,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'నెమ్మదిగా ఉంటే సెట్టింగ్‌లలో లొకేషన్ ఆన్ చేయండి.',
     shortestPathHint:
       'బంగారు డాష్ రేఖ: దగ్గరలోని అత్యవసర బిందువుకు చిన్న మార్గం.',
+    offlineMapModeLabel:
+      'ఆఫ్‌లైన్ — అత్యవసర మ్యాప్ (రోడ్ టైల్స్ లేవు). జూమ్ కోసం పించ్ చేయండి.',
   },
 
   bn: {
@@ -432,7 +442,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'পরিচয় সংরক্ষিত হয়েছে।',
     saveErrorTitle: 'ত্রুটি',
     saveErrorMessage: 'সংরক্ষণে সমস্যা।',
-    appTitle: 'য়ানকি',
+    appTitle: 'Arka',
     headerSubtitle: 'অফলাইন মানচিত্র ও জরুরি সরঞ্জাম',
     toolsSectionLabel: 'দ্রুত সরঞ্জাম',
     nearest: 'নিকটতম',
@@ -484,6 +494,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'ধীর হলে সেটিংসে লোকেশন চালু করুন।',
     shortestPathHint:
       'সোনালি ড্যাশ লাইন: নিকটতম জরুরি পয়েন্টে সবচেয়ে ছোট পথ।',
+    offlineMapModeLabel:
+      'অফলাইন — জরুরি মানচিত্র (রাস্তার টাইল নেই)। জুমের জন্য পিঞ্চ করুন।',
   },
 
   mr: {
@@ -506,7 +518,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'ओळख तपशील जतन केले.',
     saveErrorTitle: 'त्रुटी',
     saveErrorMessage: 'जतन करताना समस्या.',
-    appTitle: 'यान्की',
+    appTitle: 'Arka',
     headerSubtitle: 'ऑफलाइन नकाशा आणि आणीबाणी साधने',
     toolsSectionLabel: 'द्रुत साधने',
     nearest: 'जवळचे',
@@ -558,6 +570,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'संथ गती असेल तर सेटिंग्जमध्ये लोकेशन चालू करा.',
     shortestPathHint:
       'सोनेरी ठिपक्यांची रेषा: जवळच्या आपत्कालीन बिंदूपर्यंत सर्वात लहान मार्ग.',
+    offlineMapModeLabel:
+      'ऑफलाइन — आपत्कालीन नकाशा (रस्ते नाहीत). झूमसाठी पिंच करा.',
   },
 
   gu: {
@@ -580,7 +594,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'ઓળખ વિગતો સાચવી.',
     saveErrorTitle: 'ભૂલ',
     saveErrorMessage: 'સાચવતી વખતે સમસ્યા.',
-    appTitle: 'યાન્કી',
+    appTitle: 'Arka',
     headerSubtitle: 'ઑફલાઇન નકશા અને કટોકટી સાધનો',
     toolsSectionLabel: 'ઝડપી સાધનો',
     nearest: 'નજીકનું',
@@ -632,6 +646,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'ધીમું હોય તો સેટિંગ્સમાં લોકેશન ચાલુ કરો.',
     shortestPathHint:
       'સોનાની ડૅશ લાઇન: નજીકના કટોકટી બિંદુ સુધીનો સૌથી ટૂંકો માર્ગ.',
+    offlineMapModeLabel:
+      'ઑફલાઇન — કટોકટી નકશો (રસ્તાની ટાઇલ નહીં). ઝૂમ માટે પિંચ કરો.',
   },
 
   kn: {
@@ -654,7 +670,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'ಗುರುತಿನ ವಿವರಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.',
     saveErrorTitle: 'ದೋಷ',
     saveErrorMessage: 'ಉಳಿಸುವಾಗ ಸಮಸ್ಯೆ.',
-    appTitle: 'ಯಾಂಕಿ',
+    appTitle: 'Arka',
     headerSubtitle: 'ಆಫ್‌ಲೈನ್ ನಕ್ಷೆಗಳು ಮತ್ತು ತುರ್ತು ಸಾಧನಗಳು',
     toolsSectionLabel: 'ತ್ವರಿತ ಸಾಧನಗಳು',
     nearest: 'ಹತ್ತಿರದ',
@@ -706,6 +722,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'ನಿಧಾನವಾಗಿದ್ದರೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಲೊಕೇಶನ್ ಆನ್ ಮಾಡಿ.',
     shortestPathHint:
       'ಬಂಗಾರದ ಡ್ಯಾಶ್ ರೇಖೆ: ಹತ್ತಿರದ ತುರ್ತು ಬಿಂದುವಿಗೆ ಅತಿ ಚಿಕ್ಕ ಮಾರ್ಗ.',
+    offlineMapModeLabel:
+      'ಆಫ್‌ಲೈನ್ — ತುರ್ತು ನಕಾಶೆ (ರಸ್ತೆ ಟೈಲ್‌ಗಳಿಲ್ಲ). ಜೂಮ್‌ಗೆ ಪಿಂಚ್ ಮಾಡಿ.',
   },
 
   ml: {
@@ -728,7 +746,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'ഐഡന്റിറ്റി വിവരങ്ങൾ സേവ് ചെയ്തു.',
     saveErrorTitle: 'പിശക്',
     saveErrorMessage: 'സേവ് ചെയ്യുമ്പോൾ പ്രശ്നം.',
-    appTitle: 'യാങ്കി',
+    appTitle: 'Arka',
     headerSubtitle: 'ഓഫ്‌ലൈൻ മാപ്പുകളും അടിയന്തര ഉപകരണങ്ങളും',
     toolsSectionLabel: 'ദ്രുത ഉപകരണങ്ങൾ',
     nearest: 'അടുത്തുള്ള',
@@ -780,6 +798,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'പതുക്കെയാണെങ്കിൽ ക്രമീകരണത്തിൽ ലൊക്കേഷൻ ഓൺ ചെയ്യുക.',
     shortestPathHint:
       'സ്വർണ്ണ ഡാഷ് വര: അടുത്തുള്ള അടിയന്തര ബിന്ദുവിലേക്കുള്ള ഏറ്റവും ചെറിയ പാത.',
+    offlineMapModeLabel:
+      'ഓഫ്‌ലൈൻ — അടിയന്തര മാപ്പ് (റോഡ് ടൈലുകളില്ല). സൂം ചെയ്യാൻ പിഞ്ച് ചെയ്യുക.',
   },
 
   pa: {
@@ -802,7 +822,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'ਪਛਾਣ ਵੇਰਵੇ ਸੇਵ ਕੀਤੇ ਗਏ।',
     saveErrorTitle: 'ਗਲਤੀ',
     saveErrorMessage: 'ਸੇਵ ਕਰਦੇ ਸਮੇਂ ਸਮੱਸਿਆ।',
-    appTitle: 'ਯਾਂਕੀ',
+    appTitle: 'Arka',
     headerSubtitle: 'ਆਫਲਾਈਨ ਨਕਸ਼ੇ ਅਤੇ ਐਮਰਜੈਂਸੀ ਸਾਧਨ',
     toolsSectionLabel: 'ਤੇਜ਼ ਸਾਧਨ',
     nearest: 'ਨੇੜਲਾ',
@@ -854,6 +874,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'ਹੌਲੀ ਹੋਵੇ ਤਾਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਲੋਕੇਸ਼ਨ ਚਾਲੂ ਕਰੋ।',
     shortestPathHint:
       'ਸੁਨਹਿਰੀ ਡੈਸ਼ ਲਾਈਨ: ਨੇੜਲੇ ਐਮਰਜੈਂਸੀ ਬਿੰਦੂ ਤੱਕ ਸਭ ਤੋਂ ਛੋਟਾ ਰਸਤਾ।',
+    offlineMapModeLabel:
+      'ਔਫਲਾਈਨ — ਐਮਰਜੈਂਸੀ ਨਕਸ਼ਾ (ਸੜਕ ਟਾਈਲ ਨਹੀਂ)। ਜ਼ੂਮ ਲਈ ਪਿੰਚ ਕਰੋ।',
   },
 
   ur: {
@@ -876,7 +898,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'شناختی تفصیلات محفوظ ہو گئیں۔',
     saveErrorTitle: 'خرابی',
     saveErrorMessage: 'محفوظ کرتے وقت مسئلہ۔',
-    appTitle: 'یانکی',
+    appTitle: 'Arka',
     headerSubtitle: 'آف لائن نقشے اور ہنگامی اوزار',
     toolsSectionLabel: 'فوری اوزار',
     nearest: 'قریب ترین',
@@ -928,6 +950,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'آہستہ ہو تو ترتیبات میں مقام چالو کریں۔',
     shortestPathHint:
       'سنہری ڈیش لائن: قریبی ہنگامی نقطے تک سب سے مختصر راستہ۔',
+    offlineMapModeLabel:
+      'آف لائن — ہنگامی نقشہ (سڑک کے ٹائل نہیں)۔ زوم کے لیے پنچ کریں۔',
   },
 
   tr: {
@@ -950,7 +974,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     saveSuccessMessage: 'Kimlik bilgileriniz kaydedildi.',
     saveErrorTitle: 'Hata',
     saveErrorMessage: 'Kaydedilirken bir sorun oluştu.',
-    appTitle: 'Yankı',
+    appTitle: 'Arka',
     headerSubtitle: 'Çevrimdışı harita ve acil araçlar',
     toolsSectionLabel: 'Hızlı araçlar',
     nearest: 'En Yakın',
@@ -1002,6 +1026,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     mapWaitingHelper: 'Yavaşsa ayarlardan konumu açın.',
     shortestPathHint:
       'Altın kesikli çizgi: en yakın acil noktaya en kısa yol.',
+    offlineMapModeLabel:
+      'Çevrimdışı — toplanma haritası (sokak döşemesi yok). Yakınlaştırmak için sıkıştırın.',
   },
 };
 

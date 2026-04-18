@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, Suspense } from 'react';
 import {
   StyleSheet,
   View,
@@ -18,7 +18,7 @@ import {
   Vibration,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import MapView, { Marker, PROVIDER_GOOGLE, Polyline } from 'react-native-maps';
+import { useNetInfo } from '@react-native-community/netinfo';
 import { BleManager } from 'react-native-ble-plx';
 import Geolocation from '@react-native-community/geolocation';
 import Sound from 'react-native-sound';
@@ -32,6 +32,7 @@ import {
   isLanguage,
   languagePillFor,
 } from './src/i18n/translations';
+const OsmMapView = React.lazy(() => import('./src/components/OsmMapView'));
 
 const bleManager = new BleManager();
 
@@ -78,7 +79,9 @@ const deg2rad = (deg: number) => deg * (Math.PI / 180);
 
 function lightTapFeedback() {
   try {
-    if (Platform.OS === 'android') {
+    // Android: vibration requires VIBRATE in the installed native manifest. A JS-only
+    // reload (Metro) does not update the manifest — old APKs still crash here. iOS is fine.
+    if (Platform.OS === 'ios') {
       Vibration.vibrate(12);
     }
   } catch {
@@ -115,6 +118,8 @@ const palette = {
 
 function App(): React.JSX.Element {
   const insets = useSafeAreaInsets();
+  const netInfo = useNetInfo();
+  const mapsOffline = netInfo.isConnected === false;
   const [language, setLanguage] = useState<Language>('en');
   const [isScanning, setIsScanning] = useState(false);
   const [foundDevices, setFoundDevices] = useState<number>(0);
@@ -546,38 +551,32 @@ function App(): React.JSX.Element {
       </View>
 
       <View style={styles.mapSection}>
-        <MapView
-          provider={PROVIDER_GOOGLE}
-          style={styles.map}
-          region={region}
-          showsUserLocation
-          showsMyLocationButton
-          mapPadding={{ top: 12, right: 12, bottom: 8, left: 12 }}
+        <Suspense
+          fallback={
+            <View style={[styles.map, styles.mapLazyFallback]}>
+              <ActivityIndicator size="large" />
+            </View>
+          }
         >
-          {ASSEMBLY_POINTS.map((p) => {
-            const isNearest = nearestPoint && nearestPoint.id === p.id;
-            return (
-              <Marker
-                key={p.id}
-                coordinate={{ latitude: p.lat, longitude: p.long }}
-                title={p.title + (isNearest ? t.nearestTag : '')}
-                description={isNearest ? `${t.distanceLabel}: ${nearestPoint.distance} km` : t.safeArea}
-                pinColor={isNearest ? '#f0b94a' : '#c2410c'}
-              />
-            );
-          })}
-          {userLocation && nearestPoint && (
-            <Polyline
-              coordinates={[
-                userLocation,
-                { latitude: nearestPoint.lat, longitude: nearestPoint.long },
-              ]}
-              strokeColor={palette.amberBright}
-              strokeWidth={3}
-              lineDashPattern={[12, 8]}
-            />
-          )}
-        </MapView>
+          <OsmMapView
+            style={styles.map}
+            mapsOffline={mapsOffline}
+            offlineMapLabel={mapsOffline ? t.offlineMapModeLabel : undefined}
+            center={{ latitude: region.latitude, longitude: region.longitude }}
+            longitudeDelta={region.longitudeDelta}
+            assemblyPoints={ASSEMBLY_POINTS}
+            nearestPointId={nearestPoint?.id ?? null}
+            userLocation={userLocation}
+            routeCoords={
+              userLocation && nearestPoint
+                ? [
+                    userLocation,
+                    { latitude: nearestPoint.lat, longitude: nearestPoint.long },
+                  ]
+                : null
+            }
+          />
+        </Suspense>
 
         <View style={styles.infoOverlay} accessibilityLiveRegion="polite">
           {nearestPoint ? (
@@ -1094,6 +1093,12 @@ const styles = StyleSheet.create({
     minHeight: 220,
   },
   map: { ...StyleSheet.absoluteFillObject },
+
+  mapLazyFallback: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#e8eaed',
+  },
 
   infoOverlay: {
     position: 'absolute',

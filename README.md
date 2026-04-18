@@ -1,9 +1,9 @@
-# [Yankı] - Offline Disaster Relief App 🛟
+# Arka — Offline Disaster Relief App 🛟
 
-**[Yankı]** is an advanced, offline-first mobile application designed to save lives when infrastructure fails. It acts as a digital survival kit, maintaining communication and navigation capabilities in post-disaster scenarios without relying on internet or GSM networks.
+**Arka** is an advanced, offline-first mobile application designed to save lives when infrastructure fails. It acts as a digital survival kit, maintaining communication and navigation capabilities in post-disaster scenarios without relying on internet or GSM networks.
 
 ## About
-In the critical hours following a disaster, connectivity is often the first thing to go. **Yankı** ensures you are never truly disconnected from safety. By leveraging local sensors and peer-to-peer technologies, it bridges the gap between victims and rescue teams.
+In the critical hours following a disaster, connectivity is often the first thing to go. **Arka** helps you stay oriented toward safety. By leveraging local sensors and peer-to-peer technologies, it bridges the gap between victims and rescue teams.
 
 ## 🚀 Key Features
 
@@ -28,8 +28,8 @@ In the critical hours following a disaster, connectivity is often the first thin
 
 1.  **Clone the repository**:
     ```bash
-    git clone https://github.com/grdonn/yanki-app.git
-    cd yanki-app
+    git clone <your-repo-url>
+    cd <project-folder>
     ```
 
 2.  **Install dependencies**:

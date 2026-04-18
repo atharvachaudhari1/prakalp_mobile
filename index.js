@@ -17,3 +17,5 @@ function Root() {
 }
 
 AppRegistry.registerComponent(appName, () => Root);
+// Older installs still call this name from native; safe until everyone has a fresh APK.
+AppRegistry.registerComponent('DepremMesh', () => Root);
